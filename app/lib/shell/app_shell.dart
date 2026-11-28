@@ -3,9 +3,10 @@ import '../core/api/api_client.dart';
 import '../core/connection/connection_status.dart';
 import '../core/navigation/nav_items.dart';
 import '../core/theme/nic_colors.dart';
+import '../core/transport/connection_hub.dart';
 import '../features/config/config_studio_screen.dart';
 import '../features/controllers/controller_library_screen.dart';
-import '../features/devices/device_manager_screen.dart';
+import '../features/devices/device_hub_screen.dart';
 import '../features/diagnostics/diagnostic_center_screen.dart';
 import '../features/ignition/ignition_map_screen.dart';
 import '../features/live/live_monitor_screen.dart';
@@ -14,9 +15,10 @@ import '../features/placeholder/stage_placeholder.dart';
 
 class AppShell extends StatefulWidget {
   final ApiClient api;
+  final ConnectionHub hub;
   final VoidCallback onLogout;
 
-  const AppShell({super.key, required this.api, required this.onLogout});
+  const AppShell({super.key, required this.api, required this.hub, required this.onLogout});
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -27,7 +29,7 @@ class _AppShellState extends State<AppShell> {
 
   Widget _pageFor(int index) => switch (index) {
         0 => OverviewScreen(api: widget.api),
-        1 => DeviceManagerScreen(api: widget.api),
+        1 => DeviceHubScreen(api: widget.api, hub: widget.hub),
         2 => ControllerLibraryScreen(api: widget.api),
         3 => LiveMonitorScreen(api: widget.api),
         4 => ConfigStudioScreen(api: widget.api),
@@ -82,7 +84,7 @@ class _AppShellState extends State<AppShell> {
                 ],
               ),
             ),
-            const _StatusBar(),
+            _StatusBar(hub: widget.hub),
           ],
         ),
       );
@@ -116,7 +118,9 @@ class _AppShellState extends State<AppShell> {
           ),
         ),
       ),
-      body: Column(children: [banner, Expanded(child: page), const _StatusBar()]),
+      body: Column(
+        children: [banner, Expanded(child: page), _StatusBar(hub: widget.hub)],
+      ),
     );
   }
 }
@@ -142,7 +146,9 @@ class _Wordmark extends StatelessWidget {
 }
 
 class _StatusBar extends StatelessWidget {
-  const _StatusBar();
+  final ConnectionHub hub;
+
+  const _StatusBar({required this.hub});
 
   @override
   Widget build(BuildContext context) {
@@ -153,16 +159,19 @@ class _StatusBar extends StatelessWidget {
         color: NicColors.charcoal,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 4,
-        children: [
-          for (final t in initialTransports)
-            Text(
-              '${t.label}: ${_stateLabel(t.state)} (${t.note})',
-              style: Theme.of(context).textTheme.labelSmall,
-            ),
-        ],
+      child: ListenableBuilder(
+        listenable: hub,
+        builder: (context, _) => Wrap(
+          spacing: 16,
+          runSpacing: 4,
+          children: [
+            for (final t in hub.transports)
+              Text(
+                '${t.label}: ${_stateLabel(t.state)} (${t.note})',
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+          ],
+        ),
       ),
     );
   }
