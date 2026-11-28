@@ -3,8 +3,11 @@ import '../core/api/api_client.dart';
 import '../core/connection/connection_status.dart';
 import '../core/navigation/nav_items.dart';
 import '../core/theme/nic_colors.dart';
+import '../features/config/config_studio_screen.dart';
 import '../features/controllers/controller_library_screen.dart';
 import '../features/devices/device_manager_screen.dart';
+import '../features/diagnostics/diagnostic_center_screen.dart';
+import '../features/ignition/ignition_map_screen.dart';
 import '../features/live/live_monitor_screen.dart';
 import '../features/overview/overview_screen.dart';
 import '../features/placeholder/stage_placeholder.dart';
@@ -27,6 +30,9 @@ class _AppShellState extends State<AppShell> {
         1 => DeviceManagerScreen(api: widget.api),
         2 => ControllerLibraryScreen(api: widget.api),
         3 => LiveMonitorScreen(api: widget.api),
+        4 => ConfigStudioScreen(api: widget.api),
+        5 => const IgnitionMapScreen(),
+        6 => DiagnosticCenterScreen(api: widget.api),
         _ => StagePlaceholder(item: navItems[index]),
       };
 

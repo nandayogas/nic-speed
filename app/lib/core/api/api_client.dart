@@ -50,8 +50,37 @@ class ApiClient {
     return (data['devices'] as List).cast<Map<String, dynamic>>();
   }
 
-  Future<Map<String, dynamic>> createSimulatedDevice(String nickname) =>
-      _send('POST', '/api/devices', body: {'nickname': nickname, 'connectionType': 'SIMULATION'});
+  Future<void> createSimulatedDevice(String nickname) async {
+    await _send('POST', '/api/devices', body: {'nickname': nickname, 'connectionType': 'SIMULATION'});
+  }
+
+  Future<List<Map<String, dynamic>>> configs({required String deviceId}) async {
+    final data = await _send('GET', '/api/configs?deviceId=$deviceId');
+    return (data['profiles'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> createConfig({required String name, required String deviceId}) async {
+    await _send('POST', '/api/configs', body: {'name': name, 'deviceId': deviceId, 'payload': {}});
+  }
+
+  Future<List<Map<String, dynamic>>> diagnostics() async {
+    final data = await _send('GET', '/api/diagnostics');
+    return (data['events'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> addDiagnostic({
+    required String deviceId,
+    required String severity,
+    required String code,
+    required String message,
+  }) async {
+    await _send('POST', '/api/diagnostics', body: {
+      'deviceId': deviceId,
+      'severity': severity,
+      'code': code,
+      'message': message,
+    });
+  }
 
   Future<Map<String, dynamic>> telemetry() => _send('GET', '/api/simulation/telemetry');
 }
