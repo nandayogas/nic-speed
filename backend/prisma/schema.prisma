@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ENGINEER
+  VIEWER
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  name         String
+  passwordHash String
+  role         Role       @default(VIEWER)
+  createdAt    DateTime   @default(now())
+  auditLogs    AuditLog[]
+}
+
+model Controller {
+  id              String   @id @default(cuid())
+  name            String
+  manufacturer    String?
+  model           String?
+  processorFamily String?
+  compatibility   String   @default("NOT_TESTED") // VERIFIED | PARTIAL | NOT_TESTED | UNSUPPORTED
+  protocolVersion String?
+  documentation   String?
+  createdAt       DateTime @default(now())
+  devices         Device[]
+  firmware        FirmwareRecord[]
+}
+
+model Device {
+  id            String           @id @default(cuid())
+  ncpDeviceId   String?          @unique // Diisi dari NCP handshake, bukan dari asumsi
+  nickname      String
+  connectionType String          // BLE | WIFI | USB | CAN | UART | SIMULATION
+  authorized    Boolean          @default(false)
+  isSimulated   Boolean          @default(true)
+  controllerId  String?
+  controller    Controller?      @relation(fields: [controllerId], references: [id])
+  createdAt     DateTime         @default(now())
+  profiles      ConfigProfile[]
+  diagnostics   DiagnosticEvent[]
+}
+
+model FirmwareRecord {
+  id           String   @id @default(cuid())
+  version      String
+  sha256       String
+  controllerId String
+  controller   Controller @relation(fields: [controllerId], references: [id])
+  createdAt    DateTime @default(now())
+
+  @@unique([controllerId, version])
+}
+
+model ConfigProfile {
+  id        String   @id @default(cuid())
+  name      String
+  locked    Boolean  @default(true) // Parameter ignition terkunci sampai validasi keselamatan
+  payload   Json
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model DiagnosticEvent {
+  id        String   @id @default(cuid())
+  severity  String   // INFO | WARNING | ERROR
+  code      String
+  message   String
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  detail    Json?
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
