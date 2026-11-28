@@ -21,7 +21,6 @@ class ControllerLibraryScreen extends StatefulWidget {
 
 class _ControllerLibraryScreenState extends State<ControllerLibraryScreen> {
   List<Map<String, dynamic>>? _items;
-  bool _loading = false;
   String? _error;
 
   @override
@@ -32,7 +31,6 @@ class _ControllerLibraryScreenState extends State<ControllerLibraryScreen> {
 
   Future<void> _load() async {
     setState(() {
-      _loading = true;
       _error = null;
     });
     try {
@@ -42,9 +40,6 @@ class _ControllerLibraryScreenState extends State<ControllerLibraryScreen> {
       if (mounted) {
         setState(() => _error = 'Gagal memuat library controller. Tarik ke bawah untuk mencoba lagi.');
       }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
   }
 
   Widget _centered(BuildContext context, Widget child) {
