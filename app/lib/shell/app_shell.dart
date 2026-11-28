@@ -4,6 +4,8 @@ import '../core/connection/connection_status.dart';
 import '../core/navigation/nav_items.dart';
 import '../core/theme/nic_colors.dart';
 import '../features/controllers/controller_library_screen.dart';
+import '../features/devices/device_manager_screen.dart';
+import '../features/live/live_monitor_screen.dart';
 import '../features/overview/overview_screen.dart';
 import '../features/placeholder/stage_placeholder.dart';
 
@@ -22,7 +24,9 @@ class _AppShellState extends State<AppShell> {
 
   Widget _pageFor(int index) => switch (index) {
         0 => OverviewScreen(api: widget.api),
+        1 => DeviceManagerScreen(api: widget.api),
         2 => ControllerLibraryScreen(api: widget.api),
+        3 => LiveMonitorScreen(api: widget.api),
         _ => StagePlaceholder(item: navItems[index]),
       };
 

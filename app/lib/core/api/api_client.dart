@@ -45,5 +45,13 @@ class ApiClient {
     return (data['controllers'] as List).cast<Map<String, dynamic>>();
   }
 
+  Future<List<Map<String, dynamic>>> devices() async {
+    final data = await _send('GET', '/api/devices');
+    return (data['devices'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> createSimulatedDevice(String nickname) =>
+      _send('POST', '/api/devices', body: {'nickname': nickname, 'connectionType': 'SIMULATION'});
+
   Future<Map<String, dynamic>> telemetry() => _send('GET', '/api/simulation/telemetry');
 }
