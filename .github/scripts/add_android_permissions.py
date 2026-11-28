@@ -4,13 +4,33 @@ import sys
 
 # Dijalankan di CI setelah `flutter create`, karena folder android/ dibuat di sana.
 
-# 1. Naikkan compileSdk. Library Bluetooth dan androidx butuh minimal 34.
-for gradle in [pathlib.Path('android/app/build.gradle.kts'), pathlib.Path('android/app/build.gradle')]:
-    if gradle.exists():
-        text = gradle.read_text(encoding='utf-8')
-        new_text, n = re.subn(r'flutter\.compileSdkVersion', '35', text)
-        gradle.write_text(new_text, encoding='utf-8')
-        print(f'compileSdk diubah di {gradle} ({n} tempat)')
+# 1. Naikkan compileSdk modul app ke 35. Library Bluetooth dan androidx butuh minimal 34.
+app_gradle_files = [
+    pathlib.Path('android/app/build.gradle.kts'),
+    pathlib.Path('android/app/build.gradle'),
+]
+changed = False
+for gradle in app_gradle_files:
+    if not gradle.exists():
+        continue
+    lines = gradle.read_text(encoding='utf-8').splitlines(keepends=True)
+    new_lines = []
+    for line in lines:
+        if re.match(r'^\s*compileSdk', line):
+            indent = re.match(r'^(\s*)', line).group(1)
+            if gradle.suffix == '.kts':
+                replacement = f'{indent}compileSdk = 35\n'
+            else:
+                replacement = f'{indent}compileSdk 35\n'
+            print(f'{gradle}: {line.strip()}  ->  {replacement.strip()}')
+            new_lines.append(replacement)
+            changed = True
+        else:
+            new_lines.append(line)
+    gradle.write_text(''.join(new_lines), encoding='utf-8')
+
+if not changed:
+    print('PERINGATAN: baris compileSdk tidak ditemukan di android/app/build.gradle*')
 
 # 2. Tambahkan izin Bluetooth, lokasi, dan internet ke manifest.
 manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
