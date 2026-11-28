@@ -30,9 +30,7 @@ class _ControllerLibraryScreenState extends State<ControllerLibraryScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _error = null;
-    });
+    setState(() => _error = null);
     try {
       final items = await widget.api.controllers();
       if (mounted) setState(() => _items = items);
@@ -40,6 +38,7 @@ class _ControllerLibraryScreenState extends State<ControllerLibraryScreen> {
       if (mounted) {
         setState(() => _error = 'Gagal memuat library controller. Tarik ke bawah untuk mencoba lagi.');
       }
+    }
   }
 
   Widget _centered(BuildContext context, Widget child) {
