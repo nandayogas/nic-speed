@@ -37,7 +37,7 @@ Backend:
 cd backend
 cp .env.example .env   # isi DATABASE_URL
 npm install
-npx prisma migrate dev --name init
+npm run migrate
 npm run dev
 ```
 

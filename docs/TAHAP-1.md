@@ -1,20 +1,25 @@
 # Tahap 1: Ringkasan
 
 ## Termasuk
-- Scaffold Flutter dengan tema graphite dan lime sesuai palet resmi
-- Shell navigasi adaptif: NavigationRail di tablet, Drawer di ponsel
-- 13 menu utama dengan tahap fungsionalnya masing-masing
-- Banner DEMO / SIMULATION MODE yang selalu tampil
-- Status bar lima jalur koneksi (BLE, Wi-Fi, USB, CAN Bus, UART), semuanya belum diimplementasi
-- Skema Prisma: User, Controller, Device, FirmwareRecord, ConfigProfile, DiagnosticEvent, AuditLog
-- Endpoint GET /api/health
+- Scaffold Flutter dengan tema graphite dan lime
+- Shell navigasi adaptif (NavigationRail di tablet, Drawer di ponsel)
+- 13 menu utama dengan tahap fungsionalnya
+- Banner DEMO / SIMULATION MODE
+- Status bar lima jalur koneksi, semuanya belum diimplementasi
+- Skema database PostgreSQL (SQL murni di db/migrations/001_init.sql)
+- Backend Express dengan endpoint GET /api/health
+- Script migrasi (npm run migrate)
+
+## Keputusan teknis
+- ORM Prisma tidak dipakai. Engine Prisma untuk Android tidak tersedia secara resmi, sehingga migrasi dan query memakai driver pg dan SQL langsung.
 
 ## Belum termasuk
 - Autentikasi dan RBAC (Tahap 2)
 - Mode simulasi dan library controller (Tahap 2)
-- Koneksi BLE dan Wi-Fi nyata (Tahap 3)
+- BLE dan Wi-Fi nyata (Tahap 3)
 - NCP (Tahap 4)
 - USB, CAN Bus, UART, dan firmware (Tahap 5 dan 6)
 
 ## Catatan verifikasi
-Kode Tahap 1 ditulis tanpa dijalankan. Flutter SDK dan akses jaringan tidak tersedia di lingkungan pembuatan, jadi jalankan `flutter analyze` dan `npx prisma validate` sebelum melanjutkan.
+- Backend: `npm run migrate` dan `GET /api/health` sudah diuji di Termux.
+- Aplikasi Flutter belum dikompilasi. Jalankan `flutter analyze` di PC sebelum melanjutkan.
