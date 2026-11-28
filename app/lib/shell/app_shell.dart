@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
-import '../core/navigation/nav_items.dart';
+import '../core/api/api_client.dart';
 import '../core/connection/connection_status.dart';
-import '../features/placeholder/stage_placeholder.dart';
+import '../core/navigation/nav_items.dart';
 import '../core/theme/nic_colors.dart';
+import '../features/controllers/controller_library_screen.dart';
+import '../features/overview/overview_screen.dart';
+import '../features/placeholder/stage_placeholder.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  final ApiClient api;
+  final VoidCallback onLogout;
+
+  const AppShell({super.key, required this.api, required this.onLogout});
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -14,10 +20,16 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _selected = 0;
 
+  Widget _pageFor(int index) => switch (index) {
+        0 => OverviewScreen(api: widget.api),
+        2 => ControllerLibraryScreen(api: widget.api),
+        _ => StagePlaceholder(item: navItems[index]),
+      };
+
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final page = StagePlaceholder(item: navItems[_selected]);
+    final page = _pageFor(_selected);
 
     final banner = Container(
       width: double.infinity,
@@ -42,6 +54,14 @@ class _AppShellState extends State<AppShell> {
                     selectedIndex: _selected,
                     onDestinationSelected: (i) => setState(() => _selected = i),
                     leading: const _Wordmark(),
+                    trailing: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: IconButton(
+                        tooltip: 'Keluar',
+                        icon: const Icon(Icons.logout),
+                        onPressed: widget.onLogout,
+                      ),
+                    ),
                     destinations: [
                       for (final item in navItems)
                         NavigationRailDestination(icon: Icon(item.icon), label: Text(item.label)),
@@ -59,7 +79,12 @@ class _AppShellState extends State<AppShell> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(navItems[_selected].label)),
+      appBar: AppBar(
+        title: Text(navItems[_selected].label),
+        actions: [
+          IconButton(tooltip: 'Keluar', icon: const Icon(Icons.logout), onPressed: widget.onLogout),
+        ],
+      ),
       drawer: Drawer(
         backgroundColor: NicColors.charcoal,
         child: SafeArea(
