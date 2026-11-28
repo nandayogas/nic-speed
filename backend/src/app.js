@@ -1,5 +1,7 @@
 import express from 'express';
 import authRoutes from './routes/auth.js';
+import controllerRoutes from './routes/controllers.js';
+import simulationRoutes from './routes/simulation.js';
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET belum diset');
@@ -18,6 +20,8 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/controllers', controllerRoutes);
+app.use('/api/simulation', simulationRoutes);
 
 app.use((err, _req, res, _next) => {
   console.error(err);
