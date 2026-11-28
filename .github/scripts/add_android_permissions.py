@@ -3,6 +3,16 @@ import re
 import sys
 
 # Dijalankan di CI setelah `flutter create`, karena folder android/ dibuat di sana.
+
+# 1. Naikkan compileSdk. Library Bluetooth dan androidx butuh minimal 34.
+for gradle in [pathlib.Path('android/app/build.gradle.kts'), pathlib.Path('android/app/build.gradle')]:
+    if gradle.exists():
+        text = gradle.read_text(encoding='utf-8')
+        new_text, n = re.subn(r'flutter\.compileSdkVersion', '35', text)
+        gradle.write_text(new_text, encoding='utf-8')
+        print(f'compileSdk diubah di {gradle} ({n} tempat)')
+
+# 2. Tambahkan izin Bluetooth, lokasi, dan internet ke manifest.
 manifest = pathlib.Path('android/app/src/main/AndroidManifest.xml')
 text = manifest.read_text(encoding='utf-8')
 
