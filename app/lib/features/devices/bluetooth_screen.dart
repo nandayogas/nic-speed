@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import '../../core/theme/nic_colors.dart';
 import '../../core/transport/ble_manager.dart';
+import 'ncp_identity_card.dart';
 
 class BluetoothScreen extends StatelessWidget {
   final BleManager ble;
@@ -81,41 +82,55 @@ class _ConnectedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Terhubung ke ${device.remoteId.str}', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              'Identitas controller belum dibaca. Pembacaan identitas menunggu protokol NCP (Tahap 4).',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            Row(
+    final identity = ble.identity;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                OutlinedButton(
-                  onPressed: ble.busy ? null : ble.discoverServices,
-                  child: const Text('Cari layanan'),
+                Text('Terhubung ke ${device.remoteId.str}', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
+                      onPressed: ble.busy ? null : ble.discoverServices,
+                      child: const Text('Cari layanan'),
+                    ),
+                    FilledButton(
+                      onPressed: ble.busy ? null : ble.identify,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: NicColors.racingLime,
+                        foregroundColor: NicColors.graphiteBlack,
+                      ),
+                      child: const Text('Identifikasi NCP'),
+                    ),
+                    OutlinedButton(
+                      onPressed: ble.busy ? null : ble.disconnect,
+                      child: const Text('Putuskan'),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  onPressed: ble.busy ? null : ble.disconnect,
-                  child: const Text('Putuskan'),
+                ...ble.services.map(
+                  (s) => Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(s.serviceUuid.str, style: theme.textTheme.labelSmall),
+                  ),
                 ),
               ],
             ),
-            ...ble.services.map(
-              (s) => Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(s.serviceUuid.str, style: theme.textTheme.labelSmall),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+        if (identity != null) ...[
+          const SizedBox(height: 8),
+          NcpIdentityCard(identity: identity),
+        ],
+      ],
     );
   }
 }

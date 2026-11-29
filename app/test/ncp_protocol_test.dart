@@ -4,8 +4,7 @@ import 'package:nic_speed/core/ncp/ncp_protocol.dart';
 void main() {
   group('amplop NCP', () {
     test('encode lalu decode menghasilkan isi yang sama', () {
-      final original = NcpMessages.identify(7);
-      final decoded = NcpEnvelope.decode(original.encode());
+      final decoded = NcpEnvelope.decode(NcpMessages.identify(7).encode());
       expect(decoded.v, ncpVersion);
       expect(decoded.type, NcpType.identify);
       expect(decoded.id, 7);
@@ -56,8 +55,9 @@ void main() {
   group('chunking BLE', () {
     test('pesan panjang dipecah lalu disusun kembali', () {
       final message = 'NCP ' * 300;
-      final chunks = NcpChunker.split(message, mtu: 23);
+      final chunks = NcpChunker.split(message, maxWriteLength: 20);
       expect(chunks.length, greaterThan(1));
+      expect(chunks.every((c) => c.length <= 20), isTrue);
       expect(chunks.last.first, 0);
 
       final reassembler = NcpReassembler();
@@ -69,7 +69,7 @@ void main() {
     });
 
     test('pesan pendek menjadi satu potongan', () {
-      final chunks = NcpChunker.split('{}', mtu: 23);
+      final chunks = NcpChunker.split('{}', maxWriteLength: 20);
       expect(chunks.length, 1);
       expect(NcpReassembler().add(chunks.first), '{}');
     });

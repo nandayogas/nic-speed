@@ -145,7 +145,10 @@ class NcpClient {
     final raw = await transport.send(request.encode());
     final response = NcpEnvelope.decode(raw);
     if (response.id != request.id) {
-      throw NcpException('BAD_REQUEST', 'ID balasan (${response.id}) tidak cocok dengan permintaan (${request.id})');
+      throw NcpException(
+        'BAD_REQUEST',
+        'ID balasan (${response.id}) tidak cocok dengan permintaan (${request.id})',
+      );
     }
     return response;
   }
@@ -166,10 +169,12 @@ class NcpClient {
 /// Pemecahan pesan untuk BLE. Setiap potongan diawali 1 byte penanda:
 /// 0x01 = masih ada lanjutan, 0x00 = potongan terakhir.
 class NcpChunker {
-  static List<List<int>> split(String message, {required int mtu}) {
-    final size = mtu - 1;
+  /// [maxWriteLength] adalah muatan maksimal satu penulisan GATT,
+  /// yaitu MTU yang dinegosiasikan dikurangi 3 byte header ATT.
+  static List<List<int>> split(String message, {required int maxWriteLength}) {
+    final size = maxWriteLength - 1;
     if (size < 1) {
-      throw ArgumentError('MTU terlalu kecil');
+      throw ArgumentError('maxWriteLength terlalu kecil');
     }
     final bytes = utf8.encode(message);
     final chunks = <List<int>>[];

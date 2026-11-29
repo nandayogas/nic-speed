@@ -102,7 +102,7 @@ Pemecahan pesan (chunking) untuk MTU terbatas:
 - Sisa byte adalah bagian dari pesan UTF-8.
 - Penerima menyusun potongan sampai menerima penanda `0x00`.
 
-Contoh: MTU 23 menghasilkan 22 byte data per potongan.
+Muatan maksimal satu penulisan adalah MTU yang dinegosiasikan dikurangi 3 byte header ATT. Untuk MTU 23, muatan maksimalnya 20 byte, sehingga satu potongan berisi 1 byte penanda dan maksimal 19 byte data.
 
 ## 6. Alur handshake
 

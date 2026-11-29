@@ -2,9 +2,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../ncp/ncp_ble_transport.dart';
+import '../ncp/ncp_protocol.dart';
 
-/// Manajer BLE: pindai, hubungkan GATT, dan baca layanan.
-/// Membaca identitas controller belum dilakukan di sini (menunggu NCP, Tahap 4).
+/// Manajer BLE: pindai, hubungkan GATT, baca layanan, dan identifikasi NCP.
 class BleManager extends ChangeNotifier {
   final List<ScanResult> _results = [];
   List<BluetoothService> _services = [];
@@ -12,6 +13,7 @@ class BleManager extends ChangeNotifier {
   bool _busy = false;
   bool _linked = false;
   BluetoothDevice? _device;
+  NcpIdentity? _identity;
   String? _error;
   StreamSubscription<List<ScanResult>>? _scanSub;
   StreamSubscription<BluetoothConnectionState>? _connSub;
@@ -22,6 +24,7 @@ class BleManager extends ChangeNotifier {
   bool get busy => _busy;
   bool get isConnected => _linked && _device != null;
   BluetoothDevice? get connected => isConnected ? _device : null;
+  NcpIdentity? get identity => _identity;
   String? get error => _error;
 
   void _fail(String message) {
@@ -80,6 +83,7 @@ class BleManager extends ChangeNotifier {
     if (_busy) return;
     _busy = true;
     _error = null;
+    _identity = null;
     if (_scanning) {
       await FlutterBluePlus.stopScan();
       _scanning = false;
@@ -91,6 +95,7 @@ class BleManager extends ChangeNotifier {
       if (s == BluetoothConnectionState.disconnected) {
         _linked = false;
         _services = [];
+        _identity = null;
         notifyListeners();
       }
     });
@@ -121,6 +126,7 @@ class BleManager extends ChangeNotifier {
     _linked = false;
     _device = null;
     _services = [];
+    _identity = null;
     _busy = false;
     notifyListeners();
   }
@@ -138,6 +144,29 @@ class BleManager extends ChangeNotifier {
     }
     _busy = false;
     notifyListeners();
+  }
+
+  /// Handshake NCP lewat GATT lalu membaca identitas controller.
+  Future<void> identify() async {
+    final d = _device;
+    if (d == null || !_linked) return;
+    _busy = true;
+    _error = null;
+    _identity = null;
+    notifyListeners();
+    BleNcpTransport? transport;
+    try {
+      transport = await BleNcpTransport.open(d);
+      _identity = await NcpClient(transport).identify();
+    } on NcpException catch (e) {
+      _error = 'Identifikasi gagal: ${e.code} (${e.message})';
+    } catch (e) {
+      _error = 'Identifikasi gagal: $e';
+    } finally {
+      await transport?.close();
+      _busy = false;
+      notifyListeners();
+    }
   }
 
   @override

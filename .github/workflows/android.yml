@@ -31,6 +31,9 @@ jobs:
       - name: Analisis kode
         run: flutter analyze --no-fatal-infos
 
+      - name: Tes unit
+        run: flutter test
+
       - name: Build APK debug
         run: flutter build apk --debug
 
