@@ -3,9 +3,10 @@ import '../core/api/api_client.dart';
 import '../core/theme/nic_colors.dart';
 import '../core/transport/connection_hub.dart';
 import '../core/transport/link_helpers.dart';
+import '../core/widgets/nic_ui.dart';
+import '../features/connection/connection_screen.dart';
 import '../features/dashboard/dashboard_screen.dart';
-import '../features/devices/device_hub_screen.dart';
-import '../features/live/live_monitor_screen.dart';
+import '../features/live/live_data_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/tuning/tuning_hub_screen.dart';
 
@@ -23,15 +24,13 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
-  static const _titles = ['Dashboard', 'Tuning', 'Live Data', 'Koneksi', 'Pengaturan'];
-
   void _open(int index) => setState(() => _index = index);
 
   Widget _page() => switch (_index) {
         0 => DashboardScreen(api: widget.api, hub: widget.hub, onOpen: _open),
         1 => TuningHubScreen(api: widget.api),
-        2 => LiveMonitorScreen(api: widget.api),
-        3 => DeviceHubScreen(api: widget.api, hub: widget.hub),
+        2 => LiveDataScreen(api: widget.api),
+        3 => ConnectionScreen(hub: widget.hub),
         _ => SettingsScreen(hub: widget.hub, onLogout: widget.onLogout),
       };
 
@@ -39,11 +38,11 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        title: const NicWordmark(size: 18),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
-            child: _ConnectionDot(hub: widget.hub),
+            child: Center(child: _HeaderStatus(hub: widget.hub)),
           ),
         ],
       ),
@@ -70,31 +69,20 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-class _ConnectionDot extends StatelessWidget {
+class _HeaderStatus extends StatelessWidget {
   final ConnectionHub hub;
 
-  const _ConnectionDot({required this.hub});
+  const _HeaderStatus({required this.hub});
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: hub,
       builder: (context, _) {
-        final on = anyLinkConnected(hub);
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: on ? NicColors.racingLime : NicColors.mutedGrey,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(on ? 'Terhubung' : 'Offline', style: Theme.of(context).textTheme.labelSmall),
-          ],
+        final connected = anyLinkConnected(hub);
+        return NicConnectionPill(
+          connected: connected,
+          label: connected ? 'Terhubung' : 'Offline',
         );
       },
     );

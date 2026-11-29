@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/nic_colors.dart';
+import '../../core/widgets/nic_ui.dart';
 
-/// Layar modul pengapian yang belum boleh diubah. Tidak ada input, dan tombol terapkan nonaktif.
+/// Layar modul pengapian dalam keadaan terkunci. Tidak ada nilai, kurva, atau mode yang bisa dipilih.
 class LockedModuleScreen extends StatelessWidget {
   final String title;
   final String status;
   final Color statusColor;
   final List<String> requirements;
+  final bool showModes;
 
   const LockedModuleScreen({
     super.key,
@@ -14,6 +16,7 @@ class LockedModuleScreen extends StatelessWidget {
     required this.status,
     required this.statusColor,
     required this.requirements,
+    this.showModes = false,
   });
 
   @override
@@ -24,37 +27,58 @@ class LockedModuleScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Icon(Icons.lock_outline, color: statusColor),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(status, style: theme.textTheme.titleMedium?.copyWith(color: statusColor)),
-                  ),
-                ],
+          NicTile(
+            icon: Icons.lock_outline,
+            locked: true,
+            title: status,
+            subtitle: 'Tidak ada nilai yang bisa diubah.',
+          ),
+          const SizedBox(height: 16),
+          Container(
+            height: 160,
+            decoration: BoxDecoration(
+              color: NicColors.charcoal,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: NicColors.border),
+            ),
+            child: Center(
+              child: Text(
+                'Kurva belum tersedia',
+                style: theme.textTheme.bodySmall,
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            'Modul ini belum bisa mengubah nilai. Parameter baru bisa dibuka setelah semua syarat berikut terpenuhi.',
-            style: theme.textTheme.bodySmall,
-          ),
-          const SizedBox(height: 12),
-          Text('Syarat sebelum modul terbuka', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 4),
+          if (showModes) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: const [
+                NicModeChip(icon: Icons.speed, label: 'Sport'),
+                SizedBox(width: 8),
+                NicModeChip(icon: Icons.route, label: 'Racing'),
+                SizedBox(width: 8),
+                NicModeChip(icon: Icons.waves, label: 'Smooth'),
+                SizedBox(width: 8),
+                NicModeChip(icon: Icons.tune, label: 'Custom'),
+              ],
+            ),
+          ],
+          const SizedBox(height: 20),
+          Text('Syarat sebelum terbuka', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
           for (final r in requirements)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.radio_button_unchecked, size: 18, color: NicColors.mutedGrey),
-              title: Text(r, style: theme.textTheme.bodyMedium),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.radio_button_unchecked, size: 18, color: NicColors.mutedGrey),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(r, style: theme.textTheme.bodyMedium)),
+                ],
+              ),
             ),
           const SizedBox(height: 16),
-          const OutlinedButton(onPressed: null, child: Text('Terapkan')),
+          const NicActionButton(icon: Icons.save_outlined, label: 'Terkunci'),
         ],
       ),
     );

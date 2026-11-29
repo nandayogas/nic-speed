@@ -4,6 +4,7 @@ import '../../core/api/api_client.dart';
 import '../../core/theme/nic_colors.dart';
 import '../../core/transport/connection_hub.dart';
 import '../../core/transport/link_helpers.dart';
+import '../../core/widgets/nic_ui.dart';
 import '../../core/widgets/nic_widgets.dart';
 import '../../core/widgets/rpm_gauge.dart';
 
@@ -62,12 +63,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Row(
           children: [
             const SimulationLabel(),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Nilai di layar ini berasal dari simulasi backend.',
-                style: theme.textTheme.bodySmall,
-              ),
+            const Spacer(),
+            ListenableBuilder(
+              listenable: widget.hub,
+              builder: (context, _) {
+                final connected = anyLinkConnected(widget.hub);
+                return NicConnectionPill(
+                  connected: connected,
+                  label: connected ? 'Terhubung' : 'Tidak terhubung',
+                );
+              },
             ),
           ],
         ),
@@ -75,46 +80,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 8),
           Text(_error!, style: theme.textTheme.bodySmall?.copyWith(color: NicColors.danger)),
         ],
-        const SizedBox(height: 16),
-        Center(
-          child: SizedBox(
-            width: 260,
-            height: 260,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                RpmGauge(value: rpm, max: 12000),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      rpm == null ? '—' : rpm.round().toString(),
-                      style: theme.textTheme.headlineLarge?.copyWith(
-                        color: NicColors.racingLime,
-                        fontWeight: FontWeight.w700,
-                      ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 290,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              RpmGauge(value: rpm, max: 12000),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    rpm == null ? '—' : rpm.round().toString(),
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: NicColors.softWhite,
+                      fontWeight: FontWeight.w800,
                     ),
-                    Text('RPM', style: theme.textTheme.labelSmall),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  Text('RPM', style: theme.textTheme.labelSmall?.copyWith(color: NicColors.racingLime)),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Row(
           children: [
-            Expanded(
-              child: _MetricTile(
+            const Expanded(
+              child: NicStatCard(
                 icon: Icons.lock_outline,
                 label: 'Timing',
                 value: 'Terkunci',
                 valueColor: NicColors.warning,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             Expanded(
-              child: _MetricTile(
+              child: NicStatCard(
                 icon: Icons.battery_std_outlined,
                 label: 'Tegangan',
                 value: voltage == null ? '—' : '${voltage.toStringAsFixed(1)} V',
@@ -123,102 +125,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.tune, color: NicColors.racingLime),
-            title: const Text('Profil aktif'),
-            subtitle: const Text('Belum ada profil aktif'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => widget.onOpen(1),
-          ),
+        NicTile(
+          icon: Icons.tune,
+          title: 'Profil aktif',
+          subtitle: 'Belum ada profil aktif',
+          onTap: () => widget.onOpen(1),
         ),
-        const SizedBox(height: 12),
-        ListenableBuilder(
-          listenable: widget.hub,
-          builder: (context, _) {
-            final connected = anyLinkConnected(widget.hub);
-            final identity = activeIdentity(widget.hub);
-            final subtitle = !connected
-                ? 'Pilih controller di tab Koneksi'
-                : identity == null
-                    ? 'Terhubung, belum diidentifikasi'
-                    : 'Firmware ${identity.firmwareVersion ?? '-'} · NCP v${identity.protocolVersion ?? '-'}';
-            return Card(
-              child: ListTile(
-                leading: Icon(
-                  Icons.link,
-                  color: connected ? NicColors.racingLime : NicColors.mutedGrey,
-                ),
-                title: Text(connected ? 'Terhubung' : 'Belum terhubung'),
-                subtitle: Text(subtitle),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => widget.onOpen(3),
-              ),
-            );
-          },
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         Row(
           children: [
             Expanded(
-              child: FilledButton.icon(
+              child: NicActionButton(
+                icon: Icons.build_outlined,
+                label: 'Tuning',
                 onPressed: () => widget.onOpen(1),
-                style: FilledButton.styleFrom(
-                  backgroundColor: NicColors.racingLime,
-                  foregroundColor: NicColors.graphiteBlack,
-                ),
-                icon: const Icon(Icons.build_outlined),
-                label: const Text('Tuning'),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             Expanded(
-              child: FilledButton.icon(
+              child: NicActionButton(
+                icon: Icons.show_chart,
+                label: 'Live Data',
                 onPressed: () => widget.onOpen(2),
-                style: FilledButton.styleFrom(
-                  backgroundColor: NicColors.racingLime,
-                  foregroundColor: NicColors.graphiteBlack,
-                ),
-                icon: const Icon(Icons.show_chart),
-                label: const Text('Live Data'),
               ),
             ),
           ],
         ),
       ],
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  const _MetricTile({required this.icon, required this.label, required this.value, this.valueColor});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: NicColors.mutedGrey),
-                const SizedBox(width: 6),
-                Text(label, style: theme.textTheme.labelSmall),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(value, style: theme.textTheme.titleLarge?.copyWith(color: valueColor)),
-          ],
-        ),
-      ),
     );
   }
 }
