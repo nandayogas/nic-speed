@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/nic_colors.dart';
 import '../../core/transport/connection_hub.dart';
 import '../../core/transport/link_helpers.dart';
 import '../../core/widgets/nic_ui.dart';
