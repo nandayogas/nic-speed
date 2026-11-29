@@ -100,5 +100,5 @@ Lihat `docs/NCP-v1.md` untuk format pesan, kode error, transport, dan alur hands
 
 ## Lisensi dan pihak ketiga
 
-- `flutter_blue_plus` versi 2.x memakai lisensi berbayar untuk tim 15 orang ke atas. Proyek ini memakai 1.36.8. Periksa lagi sebelum dipakai secara komersial.
+- Dependensi pihak ketiga (`flutter_blue_plus`, `permission_handler`, `usb_serial`, dan lainnya) punya lisensinya sendiri. Periksa halaman **License** masing-masing di pub.dev atau di repositorinya sebelum rilis publik.
 - Jangan memakai nama, logo, atau merek pihak ketiga tanpa izin di materi pemasaran.
