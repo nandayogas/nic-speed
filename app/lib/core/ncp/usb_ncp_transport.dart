@@ -27,7 +27,7 @@ class UsbNcpTransport implements NcpTransport {
     await port.setRTS(true);
     await port.setPortParameters(115200, UsbPort.DATABITS_8, UsbPort.STOPBITS_1, UsbPort.PARITY_NONE);
 
-    final stream = port.inputStream as Stream<Uint8List>?;
+    final Stream<Uint8List>? stream = port.inputStream;
     if (stream == null) {
       await port.close();
       throw NcpException('USB_NO_STREAM', 'Port tidak menyediakan aliran data');
