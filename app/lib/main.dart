@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'core/api/api_client.dart';
 import 'core/theme/app_theme.dart';
 import 'core/transport/connection_hub.dart';
-import 'features/auth/login_screen.dart';
 import 'shell/app_shell.dart';
 
 void main() {
@@ -40,9 +39,13 @@ class _NicSpeedAppState extends State<NicSpeedApp> {
       title: 'NIC SPEED',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark(),
-      home: _loggedIn
-          ? AppShell(api: _api, hub: _hub, onLogout: _onLogout)
-          : LoginScreen(api: _api, onLoggedIn: _onLoggedIn),
+      home: AppShell(
+        api: _api,
+        hub: _hub,
+        loggedIn: _loggedIn,
+        onLoggedIn: _onLoggedIn,
+        onLogout: _onLogout,
+      ),
     );
   }
 }

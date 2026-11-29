@@ -341,3 +341,24 @@ class NicModeChip extends StatelessWidget {
     );
   }
 }
+
+/// Label sumber data: DEMO untuk data contoh lokal, SIMULATION untuk data dari server.
+class NicSourceLabel extends StatelessWidget {
+  final String source;
+
+  const NicSourceLabel({super.key, required this.source});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = source == 'SIMULATION' ? 'SIMULATION' : 'DEMO';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: NicColors.warning.withValues(alpha: 0.15),
+        border: Border.all(color: NicColors.warning.withValues(alpha: 0.6)),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(text, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: NicColors.warning)),
+    );
+  }
+}

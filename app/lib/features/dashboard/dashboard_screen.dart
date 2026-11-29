@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
+import '../../core/demo/telemetry_source.dart';
 import '../../core/theme/nic_colors.dart';
 import '../../core/transport/connection_hub.dart';
 import '../../core/transport/link_helpers.dart';
 import '../../core/widgets/nic_ui.dart';
-import '../../core/widgets/nic_widgets.dart';
 import '../../core/widgets/rpm_gauge.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -39,7 +39,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _poll() async {
     try {
-      final t = await widget.api.telemetry();
+      final t = await readTelemetry(widget.api);
       if (!mounted) return;
       setState(() {
         _telemetry = t;
@@ -62,7 +62,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       children: [
         Row(
           children: [
-            const SimulationLabel(),
+            NicSourceLabel(source: (t?['source'] as String?) ?? 'DEMO'),
             const Spacer(),
             ListenableBuilder(
               listenable: widget.hub,

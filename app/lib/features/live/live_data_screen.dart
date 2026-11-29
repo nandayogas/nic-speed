@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/api/api_client.dart';
+import '../../core/demo/telemetry_source.dart';
 import '../../core/theme/nic_colors.dart';
 import '../../core/widgets/line_chart.dart';
 import '../../core/widgets/nic_ui.dart';
-import '../../core/widgets/nic_widgets.dart';
 import '../../core/widgets/rpm_gauge.dart';
 
 class LiveDataScreen extends StatefulWidget {
@@ -38,7 +38,7 @@ class _LiveDataScreenState extends State<LiveDataScreen> {
 
   Future<void> _poll() async {
     try {
-      final t = await widget.api.telemetry();
+      final t = await readTelemetry(widget.api);
       if (!mounted) return;
       setState(() {
         _last = t;
@@ -63,9 +63,9 @@ class _LiveDataScreenState extends State<LiveDataScreen> {
       children: [
         Row(
           children: [
-            const SimulationLabel(),
+            NicSourceLabel(source: (t?['source'] as String?) ?? 'DEMO'),
             const SizedBox(width: 8),
-            Expanded(child: Text('Data acak untuk pengembangan.', style: theme.textTheme.bodySmall)),
+            Expanded(child: Text('Data contoh lokal jika belum masuk ke server.', style: theme.textTheme.bodySmall)),
           ],
         ),
         if (_error != null) ...[
