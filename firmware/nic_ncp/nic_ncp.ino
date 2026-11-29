@@ -6,6 +6,7 @@
 //   - Wi-Fi: POST http://192.168.4.1/ncp/v1/message (port 80)
 //   - BLE  : layanan 4e490001-..., RX write, TX notify
 //
+// USB serial: satu amplop JSON per baris, 115200 baud, diakhiri '\n'.
 // Dependensi: arduino-esp32 2.0.17, ArduinoJson 6.21.5
 
 #include <WiFi.h>
@@ -171,9 +172,15 @@ void setup() {
   adv->addServiceUUID(kServiceUuid);
   adv->start();
 
-  Serial.println("NCP v1 siap. Wi-Fi: " + ssid);
 }
 
 void loop() {
   server.handleClient();
+  if (Serial.available()) {
+    String line = Serial.readStringUntil('\n');
+    line.trim();
+    if (line.length() > 0) {
+      Serial.println(handleMessage(line));
+    }
+  }
 }

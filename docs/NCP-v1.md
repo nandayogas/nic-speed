@@ -104,6 +104,12 @@ Pemecahan pesan (chunking) untuk MTU terbatas:
 
 Muatan maksimal satu penulisan adalah MTU yang dinegosiasikan dikurangi 3 byte header ATT. Untuk MTU 23, muatan maksimalnya 20 byte, sehingga satu potongan berisi 1 byte penanda dan maksimal 19 byte data.
 
+### 5.3 USB serial
+- Port serial dibuka dengan 115200 baud, 8 data bit, 1 stop bit, tanpa paritas.
+- Satu amplop JSON per baris, diakhiri karakter `\n`. Tidak ada penanda potongan.
+- Controller tidak boleh mencetak teks lain di port ini. Log debug harus dinonaktifkan atau dikirim ke port lain.
+- Aplikasi meminta izin akses USB dari sistem sebelum port dibuka.
+
 ## 6. Alur handshake
 
 1. Aplikasi membuka koneksi transport.

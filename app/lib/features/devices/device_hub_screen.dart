@@ -4,6 +4,7 @@ import '../../core/theme/nic_colors.dart';
 import '../../core/transport/connection_hub.dart';
 import 'bluetooth_screen.dart';
 import 'device_manager_screen.dart';
+import 'usb_screen.dart';
 import 'wifi_screen.dart';
 
 class DeviceHubScreen extends StatelessWidget {
@@ -15,10 +16,11 @@ class DeviceHubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(
         children: [
           TabBar(
+            isScrollable: true,
             labelColor: NicColors.softWhite,
             unselectedLabelColor: NicColors.mutedGrey,
             indicatorColor: NicColors.racingLime,
@@ -26,6 +28,7 @@ class DeviceHubScreen extends StatelessWidget {
               Tab(text: 'Simulasi'),
               Tab(text: 'Bluetooth'),
               Tab(text: 'Wi-Fi'),
+              Tab(text: 'USB'),
             ],
           ),
           Expanded(
@@ -34,6 +37,7 @@ class DeviceHubScreen extends StatelessWidget {
                 DeviceManagerScreen(api: api),
                 BluetoothScreen(ble: hub.ble),
                 WifiScreen(wifi: hub.wifi),
+                UsbScreen(usb: hub.usb),
               ],
             ),
           ),
