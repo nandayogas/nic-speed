@@ -1,5 +1,5 @@
 name: nic_speed
-description: NIC SPEED - Programmable CDI control platform
+description: NIC SPEED - Firmware Development Studio
 publish_to: none
 version: 0.1.0+1
 
@@ -10,6 +10,8 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.2.2
+  archive: 3.6.1
+  path_provider: 2.1.4
   flutter_blue_plus: 1.36.8
   permission_handler: 11.3.1
   usb_serial:
