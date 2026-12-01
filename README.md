@@ -1,125 +1,76 @@
-# NIC SPEED
+# NIC SPEED - Firmware Development Studio
 
 **PRECISION. PERFORMANCE. CONTROL.**
 
-Aplikasi Android untuk mengenali, memantau, dan mengonfigurasi controller CDI yang dapat diprogram, lengkap dengan studio firmware untuk ESP8266 dan ESP32.
+Aplikasi Android untuk menulis, memeriksa, mengompilasi, dan memvalidasi firmware ESP8266 (ESP-12F).
 
-> Status: pengembangan. Belum ada controller NIC sungguhan yang sudah diuji. Jangan dipakai untuk mengubah parameter mesin.
+> Status: pengembangan. Belum ada upload ke hardware. Tombol Upload dinonaktifkan sampai board diuji.
 
-## Mulai cepat
+## Fitur
 
-Aplikasi langsung terbuka di **Dashboard** dalam **Demo Mode**. Tidak perlu controller, tidak perlu login, dan tidak perlu server. Data yang tampil adalah data contoh dan diberi label DEMO.
+- **Proyek**: buat, buka, dan simpan proyek. Setiap proyek bisa berisi beberapa file (`.ino`, `.h`, `.cpp`).
+- **Editor**: syntax highlighting C/C++ Arduino, tab file, dan pemeriksaan sintaks dasar (kurung, tanda kutip, komentar, `setup()`, `loop()`).
+- **Compile**: source dikirim ke repo ini dan dibuild di GitHub Actions dengan `esp8266:esp8266:generic` core 3.1.2. File `.bin` diunduh ke aplikasi.
+- **Validasi `.bin`**: magic byte ESP8266 (0xE9), jumlah segmen, dan batas 1024 KB. File yang tidak valid ditolak.
+- **Build Output**: log proses build dengan level INFO, OK, WARN, dan ERROR.
+- **Preview**: informasi firmware dan daftar pemeriksaan. Preview hanya memeriksa format, bukan menjalankan firmware.
+- **Backup**: semua file disalin ke `versions/` sebelum setiap compile. Tombol arsip membuat backup kapan saja.
+- **Riwayat versi**: daftar backup dan pemulihan. Pemulihan meminta konfirmasi, dan kondisi sekarang dibackup dulu.
+- **Serial Monitor**: placeholder. Aktif setelah board terhubung (belum tersedia).
 
-Login ke server hanya diperlukan untuk library controller dan profil tersimpan. Login bisa dilakukan lewat Pengaturan, dan itu opsional.
+## Yang belum ada
 
-## Fitur yang tersedia
+- Upload firmware ke ESP8266.
+- Serial monitor dengan data dari board.
+- Tes dengan board sungguhan.
 
-| Menu | Isi | Perlu hardware? |
-|---|---|---|
-| Dashboard | Gauge RPM, tegangan, profil aktif, status koneksi | Tidak (Demo Mode) |
-| Tuning | Ignition Map, Timing, Rumble Idle, Rumble Pattern, Multiple Profiles, Firmware Studio | Tidak. Modul pengapian terkunci |
-| Live Data | Gauge RPM, riwayat RPM, suhu | Tidak (Demo Mode) |
-| Koneksi | WiFi, Bluetooth, USB untuk identifikasi NCP | Opsional |
-| Pengaturan | Mode, identitas controller, akun server | Tidak |
+## Token GitHub
 
-### Modul yang terkunci
+Compile memerlukan token. Gunakan **fine-grained token** dengan:
+- Akses hanya ke repo ini.
+- Izin **Contents** dan **Actions**, akses baca dan tulis.
 
-Ignition Map, Timing Control, Rumble Idle, dan Rumble Pattern bisa dibuka dan dilihat, tapi tidak bisa mengubah nilai. Kurva yang tampil hanya contoh bentuk dan diberi label "bukan data motor". Syarat untuk membuka kunci:
+Token hanya disimpan di memori selama aplikasi terbuka, dan tidak pernah ditulis ke disk.
 
-1. Controller sudah terverifikasi di pustaka controller.
-2. Firmware melaporkan kemampuan modul itu lewat NCP.
-3. Kompatibilitas mesin sudah dikonfirmasi dari sumber resmi, misalnya buku servis.
-4. Uji keselamatan di bangku sudah dilakukan sebelum dipasang di motor.
+## Membangun APK
 
-## Firmware Studio
-
-Firmware Studio ada di **Tuning → Firmware Studio**.
-
-- **Editor**: beberapa file per proyek (`.ino`, `.h`, `.cpp`), tab file, dan pemeriksaan sintaks dasar.
-- **Compile**: kode dikirim ke repo ini dan dibuild di GitHub Actions (`esp8266:esp8266:generic`, core 3.1.2). Hasilnya diunduh sebagai `.bin`. Perlu token GitHub.
-- **Validasi**: file `.bin` diperiksa magic byte ESP8266, jumlah segmen, dan batas ukuran 1024 KB.
-- **Backup**: semua file disalin ke `versions/` sebelum setiap compile. `.bin` yang valid juga disimpan di sana.
-- **Riwayat versi**: daftar backup dan pemulihan dengan konfirmasi. Kondisi sekarang dibackup dulu sebelum pemulihan.
-- **Upload**: nonaktif. Upload hanya akan aktif setelah ESP8266 diuji dan pengguna mengonfirmasi.
-
-Token GitHub yang dibutuhkan:
-- Fine-grained token dengan akses hanya ke repo ini.
-- Izin **Contents** dan **Actions** dengan akses baca dan tulis.
-- Token hanya disimpan di memori selama aplikasi terbuka.
-
-## Menjalankan backend
-
-Backend berjalan di Vercel dan terhubung ke PostgreSQL di Neon.
-
-Variabel lingkungan yang dibutuhkan:
-- `DATABASE_URL`: connection string Neon, dengan `?sslmode=require`
-- `JWT_SECRET`: string acak panjang
-
-Untuk menjalankan lokal (misalnya di Termux):
-
-```
-cd backend
-cp .env.example .env     # isi DATABASE_URL dan JWT_SECRET
-npm install
-npm run migrate          # membuat tabel dan mengisi library controller
-npm start                # http://127.0.0.1:4000/api/health
-```
-
-Endpoint utama ada di `docs/NCP-v1.md` dan bagian API di kode `backend/src/routes/`.
-
-Akun pertama yang didaftarkan otomatis menjadi ADMIN. Akun berikutnya menjadi VIEWER.
-
-## Membangun aplikasi Android
-
-Aplikasi dibangun otomatis di GitHub Actions (`.github/workflows/android.yml`) setiap push ke `main`:
-1. `flutter create` untuk membuat folder `android/`, karena folder itu tidak disimpan di repo.
-2. Skrip `add_android_permissions.py` menambahkan izin Bluetooth, lokasi, dan internet ke manifest.
+Workflow `.github/workflows/android.yml` membangun APK setiap push ke `main`:
+1. `flutter create` membuat folder `android/`. Folder itu tidak disimpan di repo.
+2. Template `widget_test.dart` dari `flutter create` dihapus.
 3. `flutter analyze`, lalu `flutter test`.
-4. `flutter build apk --debug`. APK diunggah sebagai artifact `nic-speed-debug-apk`.
+4. `flutter build apk --debug`. Hasilnya diunggah sebagai artifact `nic-speed-debug-apk`.
 
-Dependensi yang dikunci versinya:
-- `flutter_blue_plus` 1.36.8
-- `permission_handler` 11.3.1
-- `usb_serial` dari repositori AppsDevTeam v0.8.0 (versi pub 0.5.2 tidak bisa dibuild dengan Gradle modern)
-- `archive` 3.6.1, `path_provider` 2.1.4
+Unduh APK dari tab **Actions**, lalu pasang di Android.
 
-## Firmware ESP32
+## Workflow firmware
 
-Firmware ada di `firmware/nic_ncp/`. Dikompilasi di GitHub Actions (`.github/workflows/firmware.yml`) dengan arduino-cli, core `esp32:esp32@2.0.17`, dan ArduinoJson 6.21.5. Partisi `huge_app` dipakai karena ukuran sketch.
+`.github/workflows/firmware-compile.yml` dipicu oleh aplikasi saat tombol Compile ditekan. Input-nya adalah folder proyek, misalnya `projects/tes1`. Build menghasilkan artifact `.bin`.
 
-Firmware menyediakan tiga jalur NCP:
-- **Wi-Fi**: controller membuat jaringan `NIC-xxxx`. Alamatnya `192.168.4.1`, port `80`, endpoint `/ncp/v1/message`.
-- **BLE**: layanan `4e490001-...`, karakteristik RX dan TX. Detailnya ada di `docs/NCP-v1.md`.
-- **USB serial**: satu amplop JSON per baris, 115200 baud.
+`.github/workflows/firmware.yml` mengompilasi firmware ESP32 referensi di `firmware/nic_ncp/`. Bagian ini terpisah dari aplikasi.
 
-Identitas yang dilaporkan diatur di `config.h`. Field yang kosong tidak dikirim ke aplikasi, dan chip dibaca langsung dari perangkat.
+## Struktur
 
-**Sebelum dipakai di luar lab**, isi `NCP_AP_PASSWORD` di `config.h` (minimal 8 karakter). Saat ini AP-nya terbuka.
+```
+app/                       Aplikasi Flutter (Firmware Studio)
+  lib/core/firmware/       Validasi, editor, GitHub client, penyimpanan proyek
+  lib/features/firmware/   Layar daftar proyek dan editor
+  test/                    Tes validasi .bin dan pemeriksaan sumber
+firmware/nic_ncp/          Firmware referensi ESP32 (NCP v1)
+backend/                   REST API (tidak dipakai aplikasi ini)
+docs/                      Spesifikasi NCP dan checklist tes
+.github/                   Workflow CI
+```
+
+Backend di Vercel masih ada di repo, tapi aplikasi Firmware Studio tidak memakainya.
 
 ## Keamanan
 
-- Akun uji `admin@nicspeed.local` memakai password yang tercatat di chat pengembangan. Ganti sebelum dipakai orang lain, dan jangan commit password ke repo.
-- `JWT_SECRET` dan `DATABASE_URL` hanya disimpan di Vercel dan di `backend/.env` lokal. File `.env` tidak masuk git.
-- NCP v1 belum punya enkripsi dan otorisasi. Perangkat tidak boleh dipakai untuk mengubah parameter mesin sampai NCP v2 selesai.
-- ESP8266 hanya menerima logika 3,3 V. Jangan hubungkan GPIO langsung ke tegangan 5 V atau ke rangkaian pengapian.
+- ESP8266 hanya menerima logika 3,3 V. Jangan hubungkan GPIO langsung ke tegangan 5 V.
+- Jangan hubungkan ESP8266 ke rangkaian pengapian atau tegangan tinggi.
+- Firmware yang lolos validasi belum tentu aman untuk mesin. Uji di bangku dulu, dengan beban pengganti, sebelum dipakai di mana pun.
+- Upload hanya akan aktif setelah validasi lolos, board teridentifikasi, dan pengguna mengonfirmasi.
 
-## Status
+## Lisensi
 
-| Tahap | Isi | Status |
-|---|---|---|
-| 1 | Shell Android, navigasi, status lima jalur | Selesai |
-| 2 | Backend, login, library, simulasi, perangkat, konfigurasi, diagnostik, dan layarnya | Selesai |
-| 3 | Bluetooth BLE dan Wi-Fi (pindai, hubungkan, cek jangkauan) | Selesai di sisi aplikasi |
-| 4 | Protokol NCP v1, identifikasi lewat BLE, Wi-Fi, USB, firmware referensi ESP32 | Selesai di sisi software |
-| 5 | USB serial (CAN dilewati) | Selesai di sisi software |
-| 6 | Integrasi controller NIC sungguhan | Belum dimulai, menunggu hardware |
-| FS | Firmware Studio: editor, compile, validasi, riwayat | Selesai di sisi software |
-
-Yang belum ada: upload firmware, serial monitor dengan data board, layout tablet dan desktop, dan tes fisik dengan controller sungguhan.
-
-Panduan tes di HP ada di `docs/TEST-CHECKLIST.md`.
-
-## Lisensi dan pihak ketiga
-
-- Dependensi pihak ketiga punya lisensinya sendiri. Periksa halaman **License** masing-masing di pub.dev atau di repositorinya sebelum rilis publik.
-- Jangan memakai nama, logo, atau merek pihak ketiga tanpa izin di materi pemasaran.
+- Dependensi pihak ketiga punya lisensinya sendiri. Periksa halaman License masing-masing sebelum rilis publik.
+- Jangan memakai nama atau merek pihak ketiga tanpa izin.
