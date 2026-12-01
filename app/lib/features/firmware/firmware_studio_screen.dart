@@ -457,7 +457,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: OutlinedButton.icon(
                     onPressed: null,
                     icon: Icon(Icons.upload_outlined),
