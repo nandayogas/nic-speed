@@ -32,7 +32,7 @@ class _FirmwareStudioScreenState extends State<FirmwareStudioScreen> {
   Future<void> _create() async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => const _NameDialog(),
+      builder: (_) => const _TextInputDialog(title: 'Proyek baru', label: 'Nama proyek', action: 'Buat'),
     );
     if (name == null || name.isEmpty) return;
     final id = await _store.create(name);
@@ -113,7 +113,7 @@ class _FirmwareStudioScreenState extends State<FirmwareStudioScreen> {
   }
 }
 
-/// Editor: kode di atas, panel Build Output / Preview / Serial di bawah, dan status bar.
+/// Editor: tab file di atas, kode di tengah, panel Build Output / Preview / Serial di bawah, dan status bar.
 class _ProjectEditor extends StatefulWidget {
   final String projectId;
   final ProjectStore store;
@@ -126,16 +126,21 @@ class _ProjectEditor extends StatefulWidget {
 
 class _ProjectEditorState extends State<_ProjectEditor> {
   final _code = CodeController();
+  List<String> _files = [];
+  late String _current;
   List<SourceIssue> _issues = [];
   BinCheck? _bin;
   final List<String> _log = [];
   String _status = 'Siap';
   bool _busy = false;
 
+  String get _mainFile => '${widget.projectId}.ino';
+
   @override
   void initState() {
     super.initState();
-    _loadCode();
+    _current = _mainFile;
+    _loadFiles();
   }
 
   @override
@@ -155,27 +160,77 @@ class _ProjectEditorState extends State<_ProjectEditor> {
     setState(() => _log.add('[$_time] [$level] $message'));
   }
 
-  Future<void> _loadCode() async {
-    _code.text = await widget.store.read(widget.projectId);
-    if (mounted) setState(() => _issues = checkSource(_code.text));
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _loadFiles() async {
+    _files = await widget.store.files(widget.projectId);
+    _code.text = await widget.store.read(widget.projectId, _current);
+    if (mounted) {
+      setState(() => _issues = checkSource(_code.text, isMainSketch: _current == _mainFile));
+    }
+  }
+
+  Future<void> _saveCurrent() => widget.store.write(widget.projectId, _current, _code.text);
+
   Future<void> _save() async {
-    await widget.store.write(widget.projectId, _code.text);
-    _addLog('INFO', 'Proyek tersimpan');
+    await _saveCurrent();
+    _addLog('INFO', '$_current tersimpan');
     if (mounted) setState(() => _status = 'Tersimpan');
   }
 
+  Future<void> _selectFile(String name) async {
+    if (name == _current) return;
+    await _saveCurrent();
+    final text = await widget.store.read(widget.projectId, name);
+    _code.text = text;
+    if (mounted) {
+      setState(() {
+        _current = name;
+        _issues = checkSource(text, isMainSketch: name == _mainFile);
+      });
+    }
+  }
+
   void _check() {
-    final issues = checkSource(_code.text);
+    final issues = checkSource(_code.text, isMainSketch: _current == _mainFile);
     setState(() {
       _issues = issues;
       _status = issues.isEmpty ? 'Tidak ada masalah sintaks dasar' : 'Ada ${issues.length} masalah';
     });
     for (final i in issues.take(5)) {
-      _addLog('WARN', 'Baris ${i.line}: ${i.message}');
+      _addLog('WARN', '$_current baris ${i.line}: ${i.message}');
     }
-    if (issues.isEmpty) _addLog('OK', 'Pemeriksaan sumber lolos');
+    if (issues.isEmpty) _addLog('OK', 'Pemeriksaan $_current lolos');
+  }
+
+  Future<void> _addFile() async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _TextInputDialog(
+        title: 'File baru',
+        label: 'Nama file (config.h atau driver.cpp)',
+        action: 'Tambah',
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    try {
+      await widget.store.addFile(widget.projectId, name);
+      _addLog('INFO', 'File $name ditambahkan');
+      await _loadFiles();
+      await _selectFile(name);
+    } on ArgumentError catch (e) {
+      _snack(e.message.toString());
+    }
+  }
+
+  Future<void> _backup() async {
+    await _saveCurrent();
+    final path = await widget.store.backupSources(widget.projectId);
+    _addLog('OK', 'Backup sumber disimpan di ${path.split('/').last}');
+    _snack('Backup tersimpan');
   }
 
   Future<String?> _askToken() => showDialog<String>(
@@ -184,11 +239,26 @@ class _ProjectEditorState extends State<_ProjectEditor> {
       );
 
   Future<void> _compile() async {
-    _check();
-    if (_issues.isNotEmpty) {
+    await _saveCurrent();
+    final names = await widget.store.files(widget.projectId);
+
+    final texts = <String, String>{};
+    final issues = <String>[];
+    for (final n in names) {
+      final t = await widget.store.read(widget.projectId, n);
+      texts[n] = t;
+      for (final i in checkSource(t, isMainSketch: n == _mainFile)) {
+        issues.add('$n baris ${i.line}: ${i.message}');
+      }
+    }
+    if (issues.isNotEmpty) {
+      for (final i in issues.take(5)) {
+        _addLog('ERROR', i);
+      }
       _addLog('ERROR', 'Compile dibatalkan: perbaiki masalah sumber dulu');
       return;
     }
+
     final token = GitHubSession.token ?? await _askToken();
     if (token == null || token.isEmpty) return;
     GitHubSession.token = token;
@@ -196,14 +266,18 @@ class _ProjectEditorState extends State<_ProjectEditor> {
     setState(() {
       _busy = true;
       _bin = null;
-      _status = 'Mengirim source';
+      _status = 'Backup sumber';
     });
     try {
-      await widget.store.write(widget.projectId, _code.text);
+      await widget.store.backupSources(widget.projectId);
+      _addLog('INFO', 'Backup sumber dibuat sebelum compile');
+
       final client = GitHubBuildClient(token);
       final path = 'projects/${widget.projectId}';
-      _addLog('INFO', 'Mengirim ${widget.projectId}.ino ke repo');
-      await client.putFile('$path/${widget.projectId}.ino', _code.text, 'Build ${widget.projectId}');
+      for (final n in texts.keys) {
+        _addLog('INFO', 'Mengirim $n ke repo');
+        await client.putFile('$path/$n', texts[n]!, 'Build ${widget.projectId}');
+      }
       final started = DateTime.now().toUtc();
       await client.dispatch(path);
       _addLog('INFO', 'Build dimulai di GitHub Actions (esp8266:esp8266:generic)');
@@ -215,9 +289,14 @@ class _ProjectEditorState extends State<_ProjectEditor> {
       );
       _addLog('OK', 'Build successful (run $runId)');
       setState(() => _status = 'Mengunduh firmware');
+
       final bin = await client.downloadBin(runId);
       final check = validateEsp8266Bin(bin);
       _addLog(check.valid ? 'OK' : 'ERROR', check.message);
+      if (check.valid) {
+        final saved = await widget.store.saveBin(widget.projectId, bin);
+        _addLog('OK', 'Firmware disimpan sebagai ${saved.split('/').last}');
+      }
       if (mounted) {
         setState(() {
           _bin = check;
@@ -239,7 +318,6 @@ class _ProjectEditorState extends State<_ProjectEditor> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final valid = _issues.isEmpty;
-    final fileName = '${widget.projectId}.ino';
 
     return Scaffold(
       backgroundColor: StudioColors.bg,
@@ -249,6 +327,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
         actions: [
           IconButton(tooltip: 'Simpan', icon: const Icon(Icons.save_outlined), onPressed: _save),
           IconButton(tooltip: 'Periksa', icon: const Icon(Icons.rule), onPressed: _check),
+          IconButton(tooltip: 'Backup sumber', icon: const Icon(Icons.archive_outlined), onPressed: _backup),
         ],
       ),
       body: Column(
@@ -256,24 +335,30 @@ class _ProjectEditorState extends State<_ProjectEditor> {
           Container(
             width: double.infinity,
             color: StudioColors.panel,
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: const BoxDecoration(
-                    border: Border(bottom: BorderSide(color: StudioColors.cyan, width: 2)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.code, size: 16, color: StudioColors.cyan),
-                      const SizedBox(width: 6),
-                      Text(fileName, style: const TextStyle(color: StudioColors.text)),
-                    ],
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in _files)
+                          _FileTab(
+                            name: f,
+                            active: f == _current,
+                            onTap: () => _selectFile(f),
+                          ),
+                        IconButton(
+                          tooltip: 'File baru',
+                          icon: const Icon(Icons.add, color: StudioColors.cyan),
+                          onPressed: _addFile,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 StudioChip(
                   label: valid ? 'Valid' : 'Perlu perbaikan',
                   color: valid ? StudioColors.ok : StudioColors.warn,
@@ -398,6 +483,41 @@ class _ProjectEditorState extends State<_ProjectEditor> {
   }
 }
 
+class _FileTab extends StatelessWidget {
+  final String name;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _FileTab({required this.name, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(right: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: active ? StudioColors.cyan : Colors.transparent, width: 2),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.code, size: 15, color: active ? StudioColors.cyan : StudioColors.muted),
+            const SizedBox(width: 6),
+            Text(
+              name,
+              style: TextStyle(color: active ? StudioColors.text : StudioColors.muted, fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _BuildOutput extends StatelessWidget {
   final List<String> lines;
 
@@ -465,17 +585,19 @@ class _PreviewPanel extends StatelessWidget {
         children: [
           const Text('Informasi firmware', style: TextStyle(color: StudioColors.cyan, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          Text('Board: ESP8266 ESP-12F (esp8266:esp8266:generic)',
-              style: const TextStyle(color: StudioColors.text, fontSize: 13)),
+          const Text('Board: ESP8266 ESP-12F (esp8266:esp8266:generic)',
+              style: TextStyle(color: StudioColors.text, fontSize: 13)),
           Text('Proyek: $projectId', style: const TextStyle(color: StudioColors.text, fontSize: 13)),
           Text(
-            b == null ? 'File .bin: belum dicompile' : 'File .bin: ${(b.sizeBytes / 1024).toStringAsFixed(1)} KB · ${b.segments} segmen',
+            b == null
+                ? 'File .bin: belum dicompile'
+                : 'File .bin: ${(b.sizeBytes / 1024).toStringAsFixed(1)} KB · ${b.segments} segmen',
             style: const TextStyle(color: StudioColors.text, fontSize: 13),
           ),
           const SizedBox(height: 12),
           const Text('Pemeriksaan', style: TextStyle(color: StudioColors.cyan, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          _check('Sintaks dasar source', sourceIssues == 0),
+          _check('Sintaks dasar semua file', sourceIssues == 0),
           _check('Header ESP8266 valid', b == null ? null : b.valid),
           _check('Ukuran dalam batas 1024 KB', b == null ? null : b.sizeBytes <= kEsp8266MaxAppBytes),
           const SizedBox(height: 10),
@@ -554,14 +676,18 @@ class _TokenDialogState extends State<_TokenDialog> {
   }
 }
 
-class _NameDialog extends StatefulWidget {
-  const _NameDialog();
+class _TextInputDialog extends StatefulWidget {
+  final String title;
+  final String label;
+  final String action;
+
+  const _TextInputDialog({required this.title, required this.label, required this.action});
 
   @override
-  State<_NameDialog> createState() => _NameDialogState();
+  State<_TextInputDialog> createState() => _TextInputDialogState();
 }
 
-class _NameDialogState extends State<_NameDialog> {
+class _TextInputDialogState extends State<_TextInputDialog> {
   final _controller = TextEditingController();
 
   @override
@@ -573,17 +699,17 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Proyek baru'),
+      title: Text(widget.title),
       content: TextField(
         controller: _controller,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'Nama proyek'),
+        decoration: InputDecoration(labelText: widget.label),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
         FilledButton(
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
-          child: const Text('Buat'),
+          child: Text(widget.action),
         ),
       ],
     );

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 
 const _template = '''// Proyek baru NIC SPEED. Tulis kode Anda di sini.
@@ -11,8 +12,11 @@ void loop() {
 }
 ''';
 
-/// Penyimpanan proyek lokal. Setiap proyek adalah folder dengan satu sketch `<id>.ino`.
+/// Penyimpanan proyek lokal. Setiap proyek adalah folder berisi sketch `<id>.ino`
+/// dan file pendukung `.h` atau `.cpp`. Backup disimpan di folder `versions/`.
 class ProjectStore {
+  static final _extraName = RegExp(r'^[A-Za-z][A-Za-z0-9_]*\.(h|cpp)$');
+
   Future<Directory> _root() async {
     final base = await getApplicationDocumentsDirectory();
     final dir = Directory('${base.path}/projects');
@@ -22,15 +26,18 @@ class ProjectStore {
     return dir;
   }
 
-  /// Nama folder dan sketch harus cocok, dan hanya memakai huruf, angka, dan garis bawah.
+  Future<Directory> _dir(String id) async => Directory('${(await _root()).path}/$id');
+
+  /// Nama folder dan sketch hanya memakai huruf, angka, dan garis bawah.
   static String sanitize(String name) {
     final cleaned = name.trim().replaceAll(RegExp(r'[^A-Za-z0-9_]'), '_');
     return cleaned.isEmpty ? 'proyek' : cleaned;
   }
 
+  static bool isValidExtraName(String name) => _extraName.hasMatch(name);
+
   Future<List<String>> list() async {
-    final root = await _root();
-    final ids = root
+    final ids = (await _root())
         .listSync()
         .whereType<Directory>()
         .map((d) => d.path.split('/').last)
@@ -53,13 +60,64 @@ class ProjectStore {
     return id;
   }
 
-  Future<String> read(String id) async {
-    final root = await _root();
-    return File('${root.path}/$id/$id.ino').readAsString();
+  /// Daftar file sumber. File sketch utama selalu di urutan pertama.
+  Future<List<String>> files(String id) async {
+    final dir = await _dir(id);
+    final names = dir
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.path.split('/').last)
+        .where((n) => n.endsWith('.ino') || n.endsWith('.h') || n.endsWith('.cpp'))
+        .toList()
+      ..sort();
+    names.remove('$id.ino');
+    return ['$id.ino', ...names];
   }
 
-  Future<void> write(String id, String text) async {
-    final root = await _root();
-    await File('${root.path}/$id/$id.ino').writeAsString(text);
+  Future<String> read(String id, String name) async {
+    final dir = await _dir(id);
+    return File('${dir.path}/$name').readAsString();
+  }
+
+  Future<void> write(String id, String name, String text) async {
+    final dir = await _dir(id);
+    await File('${dir.path}/$name').writeAsString(text);
+  }
+
+  /// Menambah file .h atau .cpp kosong. Nama yang tidak valid atau sudah ada ditolak.
+  Future<void> addFile(String id, String name) async {
+    if (!isValidExtraName(name)) {
+      throw ArgumentError('Nama file harus seperti config.h atau driver.cpp');
+    }
+    final dir = await _dir(id);
+    final file = File('${dir.path}/$name');
+    if (await file.exists()) {
+      throw ArgumentError('File $name sudah ada');
+    }
+    await file.writeAsString('');
+  }
+
+  static String _stamp() =>
+      DateTime.now().toUtc().toIso8601String().replaceAll(':', '-').split('.').first;
+
+  /// Menyalin semua file sumber ke folder versi baru. Mengembalikan path folder backup.
+  Future<String> backupSources(String id) async {
+    final dir = await _dir(id);
+    final target = Directory('${dir.path}/versions/${_stamp()}');
+    await target.create(recursive: true);
+    for (final name in await files(id)) {
+      await File('${dir.path}/$name').copy('${target.path}/$name');
+    }
+    return target.path;
+  }
+
+  /// Menyimpan .bin hasil build ke folder versi terbaru.
+  Future<String> saveBin(String id, Uint8List bytes) async {
+    final dir = await _dir(id);
+    final target = Directory('${dir.path}/versions/${_stamp()}');
+    await target.create(recursive: true);
+    final file = File('${target.path}/$id.bin');
+    await file.writeAsBytes(bytes);
+    return file.path;
   }
 }

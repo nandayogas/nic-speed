@@ -7,7 +7,7 @@ class SourceIssue {
 }
 
 /// Memeriksa kurung, tanda kutip, komentar, dan keberadaan setup() serta loop().
-List<SourceIssue> checkSource(String src) {
+List<SourceIssue> checkSource(String src, {bool isMainSketch = true}) {
   final issues = <SourceIssue>[];
   var depth = 0;
   var line = 1;
@@ -69,10 +69,10 @@ List<SourceIssue> checkSource(String src) {
 
   if (inBlockComment) issues.add(SourceIssue(line, 'Komentar /* belum ditutup'));
   if (depth > 0) issues.add(SourceIssue(line, 'Kurung kurawal { belum ditutup ($depth)'));
-  if (!RegExp(r'void\s+setup\s*\(').hasMatch(src)) {
+  if (isMainSketch && !RegExp(r'void\s+setup\s*\(').hasMatch(src)) {
     issues.add(const SourceIssue(1, 'Fungsi setup() tidak ditemukan'));
   }
-  if (!RegExp(r'void\s+loop\s*\(').hasMatch(src)) {
+  if (isMainSketch && !RegExp(r'void\s+loop\s*\(').hasMatch(src)) {
     issues.add(const SourceIssue(1, 'Fungsi loop() tidak ditemukan'));
   }
   return issues;
