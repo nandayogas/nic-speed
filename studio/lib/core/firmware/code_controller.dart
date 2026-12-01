@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../theme/nic_colors.dart';
+import 'studio_theme.dart';
 
 /// Editor dengan syntax highlighting sederhana untuk C/C++ Arduino.
 class CodeController extends TextEditingController {
@@ -38,6 +38,6 @@ class CodeController extends TextEditingController {
       }
       spans.add(TextSpan(text: t, style: color == null ? null : TextStyle(color: color)));
     }
-    return TextSpan(style: style ?? const TextStyle(color: NicColors.softWhite), children: spans);
+    return TextSpan(style: style ?? const TextStyle(color: StudioColors.text), children: spans);
   }
 }

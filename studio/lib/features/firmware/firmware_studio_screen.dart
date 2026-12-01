@@ -32,7 +32,7 @@ class _FirmwareStudioScreenState extends State<FirmwareStudioScreen> {
   Future<void> _create() async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => _TextInputDialog(title: 'Proyek baru', label: 'Nama proyek', action: 'Buat'),
+      builder: (_) => const _TextInputDialog(title: 'Proyek baru', label: 'Nama proyek', action: 'Buat'),
     );
     if (name == null || name.isEmpty) return;
     final id = await _store.create(name);
@@ -54,7 +54,7 @@ class _FirmwareStudioScreenState extends State<FirmwareStudioScreen> {
       backgroundColor: StudioColors.bg,
       appBar: AppBar(
         backgroundColor: StudioColors.bg,
-        title: StudioLogo(),
+        title: const StudioLogo(),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: StudioColors.cyan,
@@ -209,7 +209,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
   Future<void> _addFile() async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => _TextInputDialog(
+      builder: (_) => const _TextInputDialog(
         title: 'File baru',
         label: 'Nama file (config.h atau driver.cpp)',
         action: 'Tambah',
@@ -248,7 +248,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
 
   Future<String?> _askToken() => showDialog<String>(
         context: context,
-        builder: (_) => _TokenDialog(),
+        builder: (_) => const _TokenDialog(),
       );
 
   Future<void> _compile() async {
@@ -430,7 +430,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
                             bin: _bin,
                             sourceIssues: _issues.length,
                           ),
-                          _SerialPanel(),
+                          const _SerialPanel(),
                         ],
                       ),
                     ),
@@ -626,7 +626,7 @@ class _PreviewPanel extends StatelessWidget {
 }
 
 class _SerialPanel extends StatelessWidget {
-  _SerialPanel();
+  const _SerialPanel();
 
   @override
   Widget build(BuildContext context) {
@@ -643,7 +643,7 @@ class _SerialPanel extends StatelessWidget {
 }
 
 class _TokenDialog extends StatefulWidget {
-  _TokenDialog();
+  const _TokenDialog();
 
   @override
   State<_TokenDialog> createState() => _TokenDialogState();
@@ -695,7 +695,7 @@ class _TextInputDialog extends StatefulWidget {
   final String label;
   final String action;
 
-  _TextInputDialog({required this.title, required this.label, required this.action});
+  const _TextInputDialog({required this.title, required this.label, required this.action});
 
   @override
   State<_TextInputDialog> createState() => _TextInputDialogState();

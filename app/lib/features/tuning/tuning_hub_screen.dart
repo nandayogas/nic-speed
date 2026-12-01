@@ -4,7 +4,6 @@ import '../../core/theme/nic_colors.dart';
 import '../../core/widgets/nic_ui.dart';
 import '../config/config_studio_screen.dart';
 import '../ignition/ignition_map_screen.dart';
-import '../firmware/firmware_studio_screen.dart';
 import 'locked_module_screen.dart';
 
 const _commonRequirements = [
@@ -103,13 +102,6 @@ class TuningHubScreen extends StatelessWidget {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 12),
-        NicTile(
-          icon: Icons.developer_board_outlined,
-          title: 'Firmware Studio',
-          subtitle: 'Tulis, periksa, dan compile firmware ESP8266',
-          onTap: () => _push(context, const FirmwareStudioScreen()),
         ),
         const SizedBox(height: 12),
         NicTile(
