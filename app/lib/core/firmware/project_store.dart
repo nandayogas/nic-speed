@@ -142,6 +142,16 @@ class ProjectStore {
     }
   }
 
+  /// Path .bin terbaru dari folder versi, atau null jika belum ada.
+  Future<String?> latestBin(String id) async {
+    final dir = await _dir(id);
+    for (final v in await versions(id)) {
+      final f = File('${dir.path}/versions/$v/$id.bin');
+      if (await f.exists()) return f.path;
+    }
+    return null;
+  }
+
   /// Menyimpan .bin hasil build ke folder versi terbaru.
   Future<String> saveBin(String id, Uint8List bytes) async {
     final dir = await _dir(id);

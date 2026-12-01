@@ -1,4 +1,6 @@
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../core/firmware/bin_validator.dart';
 import '../../core/firmware/code_controller.dart';
 import '../../core/firmware/github_build.dart';
@@ -133,6 +135,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
   final List<String> _log = [];
   String _status = 'Siap';
   bool _busy = false;
+  String? _binPath;
 
   String get _mainFile => '${widget.projectId}.ino';
 
@@ -167,6 +170,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
 
   Future<void> _loadFiles() async {
     _files = await widget.store.files(widget.projectId);
+    _binPath ??= await widget.store.latestBin(widget.projectId);
     _code.text = await widget.store.read(widget.projectId, _current);
     if (mounted) {
       setState(() => _issues = checkSource(_code.text, isMainSketch: _current == _mainFile));
@@ -246,6 +250,23 @@ class _ProjectEditorState extends State<_ProjectEditor> {
     }
   }
 
+  Future<void> _exportBin() async {
+    final path = _binPath;
+    if (path == null) {
+      _snack('Belum ada firmware .bin untuk diekspor');
+      return;
+    }
+    final result = await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(path)],
+        text: 'Firmware ${widget.projectId}.bin (belum diuji di hardware)',
+      ),
+    );
+    if (result.status == ShareResultStatus.success) {
+      _addLog('OK', 'Firmware diekspor');
+    }
+  }
+
   Future<String?> _askToken() => showDialog<String>(
         context: context,
         builder: (_) => const _TokenDialog(),
@@ -309,6 +330,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
       if (check.valid) {
         final saved = await widget.store.saveBin(widget.projectId, bin);
         _addLog('OK', 'Firmware disimpan sebagai ${saved.split('/').last}');
+        _binPath = saved;
       }
       if (mounted) {
         setState(() {
@@ -429,6 +451,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
                             projectId: widget.projectId,
                             bin: _bin,
                             sourceIssues: _issues.length,
+                            onExport: _binPath == null ? null : _exportBin,
                           ),
                           const _SerialPanel(),
                         ],
@@ -571,8 +594,14 @@ class _PreviewPanel extends StatelessWidget {
   final String projectId;
   final BinCheck? bin;
   final int sourceIssues;
+  final VoidCallback? onExport;
 
-  const _PreviewPanel({required this.projectId, required this.bin, required this.sourceIssues});
+  const _PreviewPanel({
+    required this.projectId,
+    required this.bin,
+    required this.sourceIssues,
+    this.onExport,
+  });
 
   Widget _check(String label, bool? ok) {
     final icon = ok == null
@@ -614,6 +643,12 @@ class _PreviewPanel extends StatelessWidget {
           _check('Sintaks dasar semua file', sourceIssues == 0),
           _check('Header ESP8266 valid', b == null ? null : b.valid),
           _check('Ukuran dalam batas 1024 KB', b == null ? null : b.sizeBytes <= kEsp8266MaxAppBytes),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: onExport,
+            icon: const Icon(Icons.ios_share, color: StudioColors.cyan),
+            label: const Text('Ekspor .bin', style: TextStyle(color: StudioColors.cyan)),
+          ),
           const SizedBox(height: 10),
           const Text(
             'Preview hanya memeriksa format dan ukuran. Firmware belum dijalankan pada hardware apa pun.',
