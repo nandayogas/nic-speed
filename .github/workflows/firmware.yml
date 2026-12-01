@@ -25,4 +25,4 @@ jobs:
           arduino-cli lib install ArduinoJson@6.21.5
 
       - name: Compile firmware NCP
-        run: arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=huge_app firmware/nic_ncp
+        run: arduino-cli compile --fqbn esp32:esp32:esp32 firmware/nic_ncp
