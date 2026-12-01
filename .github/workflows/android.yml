@@ -22,9 +22,6 @@ jobs:
       - name: Buat platform Android
         run: flutter create --platforms=android --project-name nic_speed .
 
-      - name: Tambah izin Bluetooth dan Wi-Fi
-        run: python3 ../.github/scripts/add_android_permissions.py
-
       - name: Pasang dependensi
         run: flutter pub get
 

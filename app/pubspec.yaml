@@ -12,12 +12,6 @@ dependencies:
   http: ^1.2.2
   archive: 3.6.1
   path_provider: 2.1.4
-  flutter_blue_plus: 1.36.8
-  permission_handler: 11.3.1
-  usb_serial:
-    git:
-      url: https://github.com/AppsDevTeam/usbserial.git
-      ref: v0.8.0
 
 dev_dependencies:
   flutter_test:

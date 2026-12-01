@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nic_firmware_studio/core/firmware/bin_validator.dart';
-import 'package:nic_firmware_studio/core/firmware/source_check.dart';
+import 'package:nic_speed/core/firmware/bin_validator.dart';
+import 'package:nic_speed/core/firmware/source_check.dart';
 
 void main() {
   group('validasi .bin ESP8266', () {

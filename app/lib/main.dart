@@ -1,51 +1,36 @@
 import 'package:flutter/material.dart';
-import 'core/api/api_client.dart';
-import 'core/theme/app_theme.dart';
-import 'core/transport/connection_hub.dart';
-import 'shell/app_shell.dart';
+import 'core/firmware/studio_theme.dart';
+import 'features/firmware/firmware_studio_screen.dart';
 
 void main() {
-  runApp(const NicSpeedApp());
+  runApp(const FirmwareStudioApp());
 }
 
-class NicSpeedApp extends StatefulWidget {
-  const NicSpeedApp({super.key});
-
-  @override
-  State<NicSpeedApp> createState() => _NicSpeedAppState();
-}
-
-class _NicSpeedAppState extends State<NicSpeedApp> {
-  final ApiClient _api = ApiClient();
-  final ConnectionHub _hub = ConnectionHub();
-  bool _loggedIn = false;
-
-  void _onLoggedIn() => setState(() => _loggedIn = true);
-
-  void _onLogout() {
-    _api.logout();
-    setState(() => _loggedIn = false);
-  }
-
-  @override
-  void dispose() {
-    _hub.dispose();
-    super.dispose();
-  }
+class FirmwareStudioApp extends StatelessWidget {
+  const FirmwareStudioApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'NIC SPEED',
+      title: 'NIC Firmware Studio',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark(),
-      home: AppShell(
-        api: _api,
-        hub: _hub,
-        loggedIn: _loggedIn,
-        onLoggedIn: _onLoggedIn,
-        onLogout: _onLogout,
+      theme: ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        scaffoldBackgroundColor: StudioColors.bg,
+        colorScheme: const ColorScheme.dark(
+          primary: StudioColors.cyan,
+          onPrimary: StudioColors.bg,
+          surface: StudioColors.panel,
+          onSurface: StudioColors.text,
+        ),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: StudioColors.bg,
+          foregroundColor: StudioColors.text,
+          elevation: 0,
+        ),
       ),
+      home: const FirmwareStudioScreen(),
     );
   }
 }
