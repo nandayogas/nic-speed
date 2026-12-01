@@ -233,6 +233,19 @@ class _ProjectEditorState extends State<_ProjectEditor> {
     _snack('Backup tersimpan');
   }
 
+  Future<void> _openHistory() async {
+    await _saveCurrent();
+    if (!mounted) return;
+    final restored = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => _VersionsPage(projectId: widget.projectId, store: widget.store)),
+    );
+    if (restored == true) {
+      await _loadFiles();
+      _addLog('OK', 'Versi dipulihkan. Kondisi sebelumnya sudah dibackup.');
+      if (mounted) setState(() => _status = 'Versi dipulihkan');
+    }
+  }
+
   Future<String?> _askToken() => showDialog<String>(
         context: context,
         builder: (_) => const _TokenDialog(),
@@ -328,6 +341,7 @@ class _ProjectEditorState extends State<_ProjectEditor> {
           IconButton(tooltip: 'Simpan', icon: const Icon(Icons.save_outlined), onPressed: _save),
           IconButton(tooltip: 'Periksa', icon: const Icon(Icons.rule), onPressed: _check),
           IconButton(tooltip: 'Backup sumber', icon: const Icon(Icons.archive_outlined), onPressed: _backup),
+          IconButton(tooltip: 'Riwayat versi', icon: const Icon(Icons.history), onPressed: _openHistory),
         ],
       ),
       body: Column(
@@ -712,6 +726,109 @@ class _TextInputDialogState extends State<_TextInputDialog> {
           child: Text(widget.action),
         ),
       ],
+    );
+  }
+}
+
+/// Daftar backup proyek. Pemulihan selalu meminta konfirmasi.
+class _VersionsPage extends StatefulWidget {
+  final String projectId;
+  final ProjectStore store;
+
+  const _VersionsPage({required this.projectId, required this.store});
+
+  @override
+  State<_VersionsPage> createState() => _VersionsPageState();
+}
+
+class _VersionsPageState extends State<_VersionsPage> {
+  List<String> _versions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final v = await widget.store.versions(widget.projectId);
+    if (mounted) setState(() => _versions = v);
+  }
+
+  /// Mengubah nama folder 2026-12-01T10-30-00 menjadi 2026-12-01 10:30:00.
+  static String _pretty(String v) {
+    final parts = v.split('T');
+    if (parts.length != 2) return v;
+    return '${parts[0]} ${parts[1].replaceAll('-', ':')} UTC';
+  }
+
+  Future<void> _restore(String version) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Pulihkan versi ini?'),
+        content: Text(
+          'File proyek saat ini akan diganti dengan versi ${_pretty(version)}. '
+          'Kondisi sekarang akan dibackup dulu.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Pulihkan')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await widget.store.restoreVersion(widget.projectId, version);
+    if (mounted) Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: StudioColors.bg,
+      appBar: AppBar(
+        backgroundColor: StudioColors.panel,
+        title: Text('Riwayat · ${widget.projectId}', style: const TextStyle(fontSize: 16)),
+      ),
+      body: _versions.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Belum ada backup. Backup dibuat otomatis setiap compile, atau lewat tombol arsip.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: StudioColors.muted),
+                ),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                for (final v in _versions)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: StudioPanel(
+                      child: Row(
+                        children: [
+                          const Icon(Icons.history, color: StudioColors.cyan),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _pretty(v),
+                              style: const TextStyle(color: StudioColors.text, fontSize: 13),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => _restore(v),
+                            child: const Text('Pulihkan', style: TextStyle(color: StudioColors.cyan)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
     );
   }
 }

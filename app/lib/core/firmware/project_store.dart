@@ -111,6 +111,37 @@ class ProjectStore {
     return target.path;
   }
 
+  /// Daftar versi backup, terbaru di urutan pertama.
+  Future<List<String>> versions(String id) async {
+    final dir = await _dir(id);
+    final v = Directory('${dir.path}/versions');
+    if (!await v.exists()) return [];
+    return v
+        .listSync()
+        .whereType<Directory>()
+        .map((d) => d.path.split('/').last)
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
+  }
+
+  /// Memulihkan file sumber dari sebuah versi. Kondisi sekarang dibackup dulu supaya tidak hilang.
+  Future<void> restoreVersion(String id, String version) async {
+    await backupSources(id);
+    final dir = await _dir(id);
+    final src = Directory('${dir.path}/versions/$version');
+    if (!await src.exists()) {
+      throw ArgumentError('Versi $version tidak ditemukan');
+    }
+    final names = src
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.path.split('/').last)
+        .where((n) => n.endsWith('.ino') || n.endsWith('.h') || n.endsWith('.cpp'));
+    for (final n in names) {
+      await File('${src.path}/$n').copy('${dir.path}/$n');
+    }
+  }
+
   /// Menyimpan .bin hasil build ke folder versi terbaru.
   Future<String> saveBin(String id, Uint8List bytes) async {
     final dir = await _dir(id);
