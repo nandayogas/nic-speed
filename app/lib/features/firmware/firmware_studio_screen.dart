@@ -42,6 +42,77 @@ class _FirmwareStudioScreenState extends State<FirmwareStudioScreen> {
     if (mounted) await _open(id);
   }
 
+  void _about() {
+    showAboutDialog(
+      context: context,
+      applicationName: 'NIC Firmware Studio',
+      applicationVersion: '0.1.0',
+      children: const [
+        Text('Board: ESP8266 ESP-12F (esp8266:esp8266:generic).'),
+        SizedBox(height: 8),
+        Text('Firmware yang dihasilkan belum diuji di hardware. Upload belum tersedia.'),
+      ],
+    );
+  }
+
+  void _snackList(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _onAction(String action, String id) async {
+    switch (action) {
+      case 'rename':
+        await _rename(id);
+      case 'export':
+        await _exportProject(id);
+      case 'delete':
+        await _delete(id);
+    }
+  }
+
+  Future<void> _rename(String id) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _TextInputDialog(title: 'Ganti nama', label: 'Nama baru', action: 'Simpan'),
+    );
+    if (name == null || name.isEmpty) return;
+    try {
+      await _store.rename(id, name);
+      await _load();
+    } on ArgumentError catch (e) {
+      _snackList(e.message.toString());
+    }
+  }
+
+  Future<void> _exportProject(String id) async {
+    final path = await _store.exportZip(id);
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(path)], text: 'Sumber firmware $id'),
+    );
+  }
+
+  Future<void> _delete(String id) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text('Hapus proyek $id?'),
+        content: const Text('Semua file dan backup proyek ini akan dihapus permanen dari HP.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: StudioColors.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await _store.delete(id);
+    await _load();
+  }
+
   Future<void> _open(String id) async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => _ProjectEditor(projectId: id, store: _store)),
@@ -57,6 +128,9 @@ class _FirmwareStudioScreenState extends State<FirmwareStudioScreen> {
       appBar: AppBar(
         backgroundColor: StudioColors.bg,
         title: const StudioLogo(),
+        actions: [
+          IconButton(tooltip: 'Tentang', icon: const Icon(Icons.info_outline), onPressed: _about),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: StudioColors.cyan,
@@ -103,7 +177,16 @@ class _FirmwareStudioScreenState extends State<FirmwareStudioScreen> {
                                 ],
                               ),
                             ),
-                            const Icon(Icons.chevron_right, color: StudioColors.muted),
+                            PopupMenuButton<String>(
+                              icon: const Icon(Icons.more_vert, color: StudioColors.muted),
+                              color: StudioColors.panelRaised,
+                              onSelected: (action) => _onAction(action, id),
+                              itemBuilder: (_) => const [
+                                PopupMenuItem(value: 'rename', child: Text('Ganti nama')),
+                                PopupMenuItem(value: 'export', child: Text('Ekspor sumber (.zip)')),
+                                PopupMenuItem(value: 'delete', child: Text('Hapus proyek')),
+                              ],
+                            ),
                           ],
                         ),
                       ),

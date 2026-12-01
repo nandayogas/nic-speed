@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'package:archive/archive.dart';
 import 'package:path_provider/path_provider.dart';
 
 const _template = '''// Proyek baru NIC SPEED. Tulis kode Anda di sini.
@@ -150,6 +151,44 @@ class ProjectStore {
       if (await f.exists()) return f.path;
     }
     return null;
+  }
+
+  /// Menghapus proyek beserta semua file dan backup-nya.
+  Future<void> delete(String id) async {
+    final dir = await _dir(id);
+    if (await dir.exists()) {
+      await dir.delete(recursive: true);
+    }
+  }
+
+  /// Mengganti nama folder dan file sketch utama. Mengembalikan id baru.
+  Future<String> rename(String oldId, String newName) async {
+    final newId = sanitize(newName);
+    if (newId == oldId) return oldId;
+    final root = await _root();
+    if (await Directory('${root.path}/$newId').exists()) {
+      throw ArgumentError('Nama $newId sudah dipakai proyek lain');
+    }
+    await (await _dir(oldId)).rename('${root.path}/$newId');
+    final ino = File('${root.path}/$newId/$oldId.ino');
+    if (await ino.exists()) {
+      await ino.rename('${root.path}/$newId/$newId.ino');
+    }
+    return newId;
+  }
+
+  /// Mengemas semua file sumber menjadi satu zip. Mengembalikan path zip-nya.
+  Future<String> exportZip(String id) async {
+    final dir = await _dir(id);
+    final archive = Archive();
+    for (final name in await files(id)) {
+      final bytes = await File('${dir.path}/$name').readAsBytes();
+      archive.addFile(ArchiveFile(name, bytes.length, bytes));
+    }
+    final encoded = ZipEncoder().encode(archive);
+    final out = File('${dir.path}/$id-sumber.zip');
+    await out.writeAsBytes(encoded ?? <int>[]);
+    return out.path;
   }
 
   /// Menyimpan .bin hasil build ke folder versi terbaru.
